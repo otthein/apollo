@@ -208,7 +208,7 @@ const CL={Tallinn:[24.75,59.44],Tartu:[26.72,58.37],Pärnu:[24.53,58.38],Narva:[
 function drawMap(){
  let s=`<polygon class="land" points="${poly(MAIN)}"/><polygon class="land" points="${poly(SAA)}"/><polygon class="land" points="${poly(HII)}"/>`;
  cities.forEach(c=>{const[x,y]=P(CL[c]);const ks=K.filter(k=>k.c===c);const on=ks.some(k=>sel.has(k.n));
-  const r=ks.length>1?7:5;const dy=c==='Keila'?14:-10;
+  const r=ks.length>1?7:5;const dy=(c==='Keila'||c==='Jõhvi')?16:-10;
   s+=`<circle class="pin${on?' on':''}" cx="${x}" cy="${y}" r="${r}"/>${ks.length>1?`<text x="${x}" y="${+y+3.5}" text-anchor="middle" style="font-size:9px;fill:#fff;font-weight:700">${ks.length}</text>`:''}<text class="ct" x="${c==='Narva'?x-8:x}" y="${+y+dy}" text-anchor="${c==='Narva'?'end':'middle'}">${c}</text>`});
  $('map').innerHTML=s;
  $('clist').innerHTML=K.map(k=>`<li><a href="${gurl(k.n)}" target="_blank" rel="noopener" style="${sel.has(k.n)?'font-weight:700':''}">${k.n}</a> <small>${k.c}</small></li>`).join('');
