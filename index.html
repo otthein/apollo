@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinokampaania kalkulaator</title>
+<meta name="claude:search" content="Kalkulaator, mis arvutab valitud perioodi ja kinode kohta kinoreklaami potentsiaalsed kontaktid ning klipi näitamiste arvu kinos ning treiler TV-l ja digipostritel. Kasutaja valib alguse ja lõpu kuupäeva ning linnad või kinod ja näeb tulemust kohe. Tume kinosaali-stiilis leht suure tulemusnumbri ja kinode tabeliga.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: töine, selge, kiire – müügiinimese tööriist
+   IDEA: kinosaal – tume saal, hele ekraan, millele tulemus projitseeritakse
+   PICTURE: suur "ekraan" tulemusnumbritega sisendite kõrval
+   COLOUR and TYPE: sügav bordoo-must saal, hele ekraan, punane eesriide aktsent; Archivo
+   LAYOUT: sisendid vasakul, ekraan paremal; all kinode tabel */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ee,#140b0e);--ink:light-dark(#1b1114,#f3ecec);--mut:light-dark(#6b5b60,#b5a3a8);--card:light-dark(#fff,#1f1216);--line:light-dark(#e2d8d6,#3a2428);--acc:#b3122e;--scr:light-dark(#1b0f13,#fbf7f2);--scrink:light-dark(#fbf7f2,#1b0f13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:800}
+h2{font-size:20px;margin:0 0 12px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,40px);align-items:start}
+.lead{color:var(--mut);margin:0 0 22px;max-width:60ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.f{display:block;font-size:14px;color:var(--mut)}
+input[type=date]{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+.presets,.cities{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.days{font-size:14px;color:var(--mut);margin-top:6px}
+.grp{margin-top:14px}
+.grp b{font-size:13px;color:var(--mut);font-weight:600}
+.cb{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
+.cb label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+.cb input{width:18px;height:18px;accent-color:var(--acc)}
+.tog{display:flex;align-items:center;gap:10px;margin-top:16px;min-height:44px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+.screen{background:var(--scr);color:var(--scrink);border-radius:6px 6px 40px 40px/6px 6px 14px 14px;padding:clamp(22px,3vw,38px);box-shadow:0 30px 60px -30px rgba(179,18,46,.55),0 0 0 6px light-dark(#2a171c,#2a171c)}
+.screen .lab{font-size:14px;opacity:.75}
+.big{font-size:clamp(44px,7vw,76px);font-weight:800;line-height:1;letter-spacing:-.02em;margin:4px 0 18px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);padding-top:16px}
+.mid{font-family:"Archivo Narrow",Archivo,sans-serif;font-size:clamp(26px,3.4vw,36px);font-weight:600;line-height:1.1}
+.note{font-size:13px;opacity:.75;margin-top:4px}
+.warn{margin-top:16px;padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);font-size:14px}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 18px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+.seats{height:18px;margin:14px 8% 0;background:repeating-linear-gradient(90deg,var(--line) 0 18px,transparent 18px 24px);border-radius:4px;opacity:.7}
+@media(max-width:820px){.top{grid-template-columns:1fr}.screenwrap{order:-1}}
+@media(max-width:420px){.row2{grid-template-columns:1fr}}
+</style>
+<section class="band">
+<h1>Kinokampaania kalkulaator</h1>
+<p class="lead">Vali periood ja kinod – saad potentsiaalsed kontaktid ja klipi näitamised. Arvestus põhineb Apollo Kino 2026. a jaan–nov külastatavuse päevakeskmisel.</p>
+<div class="top">
+  <div class="panel">
+    <h2>Periood</h2>
+    <div class="dates">
+      <label class="f">Algus<input type="date" id="d1"></label>
+      <label class="f">Lõpp<input type="date" id="d2"></label>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="days" id="days"></div>
+    <h2 style="margin-top:22px">Kinod</h2>
+    <div class="cities" id="cities"></div>
+    <div id="cinemas"></div>
+    <label class="tog"><input type="checkbox" id="tv" checked> Näita ka näitamisi treiler TV-l ja digipostritel</label>
+  </div>
+  <div class="screenwrap">
+    <div class="screen" aria-live="polite">
+      <div class="lab">Potentsiaalsed kontaktid</div>
+      <div class="big num" id="cont">–</div>
+      <div class="row2">
+        <div><div class="lab">Näitamisi kinos</div><div class="mid num" id="scr">–</div><div class="note" id="scrn"></div></div>
+        <div id="tvbox"><div class="lab">Näitamisi treiler TV-l ja digipostritel</div><div class="mid num" id="tvn">–</div><div class="note" id="tvnn"></div></div>
+      </div>
+      <div class="warn" id="warn" hidden></div>
+      <div class="acts"><button class="btn" id="copy">Kopeeri kokkuvõte</button><span id="copied" class="note" style="align-self:center"></span></div>
+    </div>
+    <div class="seats"></div>
+  </div>
+</div>
+</section>
+
+<style>
+.mapsec{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:28px}
+.mapsec>summary{cursor:pointer;padding:14px 20px;min-height:44px;font-weight:600;font-size:17px}
+.mapin{padding:0 20px 20px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
+.mapsvg{width:100%;height:auto;display:block}
+.land{fill:light-dark(#e9e1dd,#2a1a1e);stroke:var(--line);stroke-width:1}
+.pin{fill:var(--mut)}.pin.on{fill:var(--acc)}
+.ct{font-size:11px;fill:var(--ink);font-weight:600}
+.cl{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;font-size:15px}
+.cl li{break-inside:avoid;padding:3px 0}
+.cl a{color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:3px}
+.cl small{color:var(--mut)}
+.gmap{grid-column:1/-1;width:100%;height:420px;border:0;border-radius:10px}
+.gall{display:inline-block;margin-top:12px;color:var(--acc);font-weight:600}
+@media(max-width:700px){.mapin{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-top:0;padding-bottom:0">
+<details class="mapsec" id="mapsec"><summary>Vaata, kus kinod asuvad</summary>
+  <div class="mapin">
+    <svg class="mapsvg" id="map" viewBox="0 0 345 235" role="img" aria-label="Apollo kinode asukohad Eesti kaardil"></svg>
+    <div><ul class="cl" id="clist"></ul>
+      <a class="gall" href="https://www.google.com/maps/search/Apollo+Kino+Eesti" target="_blank" rel="noopener">Ava kõik Apollo kinod Google Mapsis →</a>
+      <p class="note" style="color:var(--mut)">Punasega on märgitud kalkulaatoris valitud kinod. Kino nimel klikkides avaneb see Google Mapsis.</p></div>
+    <div id="gwrap" style="grid-column:1/-1"></div>
+  </div>
+</details>
+</section>
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tfoot td{font-weight:800;border-bottom:0}
+.rules{color:var(--mut);font-size:14px;margin-top:18px;max-width:80ch}
+</style>
+<section class="band" style="padding-top:0">
+  <h2>Kinode kaupa</h2>
+  <div class="scroll"><table id="tbl"></table></div>
+  <details class="rules"><summary>Kuidas arvutatakse</summary>
+    <p>Kontaktid = kino 2026 keskmine külastatavus päevas × päevade arv; kliendile ümardatud sadadeni. Hooajalisust ei arvestata. Plaza keskmine on jaan–okt põhjal (novembris PÖFF, PÖFFi külastajad ei lähe arvesse). Keila keskmine mai–nov põhjal. Kontakt = külastus (sama inimene võib käia mitu korda); kinolinal näevad klippi kõik külastajad.</p>
+    <p>Kinolina näitamised = kinolinade arv × 4…5 korda päevas × päevade arv. Treiler TV ja digiposterid = ekraanide arv × 110 näitamist päevas (10× tunnis, ~11 h) × päevade arv. Need kaks kanalit on eraldi ja neid ei liideta.</p>
+  </details>
+</section>
+
+<script>
+{
+const K=[
+ ["Plaza","Tallinn",1065.9,10,43],["Mustamäe","Tallinn",983.3,6,38],["Ülemiste","Tallinn",804.0,6,40],["Solaris","Tallinn",653.3,7,18],["Kristiine","Tallinn",38.4,1,0],
+ ["Lõunakeskus","Tartu",714.7,6,26],["Eeden","Tartu",249.9,3,21],["Tasku","Tartu",314.2,4,16],
+ ["Pärnu","Pärnu",364.8,3,6],["Astri","Narva",100.3,3,13],["Jõhvi","Jõhvi",127.8,2,9],["Viljandi","Viljandi",187.3,2,0],["Saaremaa","Kuressaare",115.6,2,8],["Keila","Keila",180.2,2,14]
+].map(([n,c,a,l,s])=>({n,c,a,l,s}));
+const cities=[...new Set(K.map(k=>k.c))];
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('et-EE');
+const r100=n=>Math.round(n/100)*100;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+let sel=new Set(["Tallinn","Tartu"].flatMap(c=>K.filter(k=>k.c===c).map(k=>k.n)));
+try{const s=JSON.parse(localStorage.getItem('kk-sel'));if(Array.isArray(s))sel=new Set(s)}catch(e){}
+
+const today=new Date();const end=new Date(today);end.setDate(end.getDate()+13);
+$('d1').value=iso(today);$('d2').value=iso(end);
+
+$('presets').innerHTML=[[7,'1 nädal'],[14,'2 nädalat'],[21,'3 nädalat'],[28,'4 nädalat'],[30,'30 päeva']].map(([d,t])=>`<button class="chip" data-d="${d}">${t}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const s=parse($('d1').value||iso(today));s.setDate(s.getDate()+ +b.dataset.d-1);$('d2').value=iso(s);calc()};
+
+$('cities').innerHTML=`<button class="chip" data-c="*">Kõik</button>`+cities.map(c=>`<button class="chip" data-c="${c}">${c}</button>`).join('');
+$('cinemas').innerHTML=cities.map(c=>`<div class="grp"><b>${c}</b><div class="cb">${K.filter(k=>k.c===c).map(k=>`<label><input type="checkbox" value="${k.n}">${k.n}</label>`).join('')}</div></div>`).join('');
+$('cities').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;const list=K.filter(k=>c==='*'||k.c===c).map(k=>k.n);const all=list.every(n=>sel.has(n));list.forEach(n=>all?sel.delete(n):sel.add(n));sync();calc()};
+$('cinemas').onchange=e=>{const t=e.target;t.checked?sel.add(t.value):sel.delete(t.value);sync();calc()};
+function sync(){document.querySelectorAll('#cinemas input').forEach(i=>i.checked=sel.has(i.value));
+ document.querySelectorAll('#cities [data-c]').forEach(b=>{const c=b.dataset.c;const l=K.filter(k=>c==='*'||k.c===c);b.setAttribute('aria-pressed',l.every(k=>sel.has(k.n)))});
+ try{localStorage.setItem('kk-sel',JSON.stringify([...sel]))}catch(e){}}
+['d1','d2','tv'].forEach(id=>$(id).addEventListener('input',calc));
+$('tv').addEventListener('change',calc);
+
+let summary='';
+function calc(){
+ const a=parse($('d1').value),b=parse($('d2').value);
+ const days=(isNaN(a)||isNaN(b))?0:Math.round((b-a)/864e5)+1;
+ $('days').textContent=days>0?`${days} päeva`:'Lõpp peab olema alguse järel';
+ const tv=$('tv').checked;$('tvbox').hidden=!tv;
+ const rows=K.filter(k=>sel.has(k.n));
+ const D=Math.max(days,0);
+ let C=0,L=0,S=0;rows.forEach(k=>{C+=k.a*D;L+=k.l;S+=k.s});
+ $('cont').textContent=D&&rows.length?'~'+fmt(r100(C)):'–';
+ $('scr').textContent=D&&rows.length?`${fmt(L*4*D)}–${fmt(L*5*D)}`:'–';
+ $('scrn').textContent=`${L} ${L===1?'kinosaal':'kinosaali'}`;
+ $('tvn').textContent=D&&S?fmt(S*110*D):'0';
+ $('tvnn').textContent=S?`${S} ${S===1?'ekraan':'ekraani'}`:'Valitud kinodes ekraane pole';
+ // PÖFF hoiatus: periood puudutab novembrit ja Plaza valitud
+ let nov=false;if(D){for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if(d.getMonth()===10){nov=true;break}}}
+ const w=$('warn');w.hidden=!(nov&&sel.has('Plaza'));w.textContent='Periood langeb novembrisse: kui see kattub PÖFFiga, võivad Plaza kontaktid olla väiksemad (PÖFFi külastajaid ei loeta).';
+ // tabel
+ const byCity=cities.map(c=>({c,k:rows.filter(k=>k.c===c)})).filter(g=>g.k.length);
+ $('tbl').innerHTML=`<thead><tr><th>Kino</th><th>Linn</th><th>Kontaktid</th><th>Kinosaale</th><th>Näitamisi kinos</th>${tv?'<th>Treiler TV ja digipostrite ekraane</th><th>Näitamisi treiler TV-l ja digipostritel</th>':''}</tr></thead><tbody>`+
+  byCity.map(g=>g.k.map(k=>`<tr><td>${k.n}</td><td>${k.c}</td><td class="num">${fmt(r100(k.a*D))}</td><td class="num">${k.l}</td><td class="num">${fmt(k.l*4*D)}–${fmt(k.l*5*D)}</td>${tv?`<td class="num">${k.s}</td><td class="num">${fmt(k.s*110*D)}</td>`:''}</tr>`).join('')).join('')+
+  `</tbody><tfoot><tr><td>Kokku</td><td></td><td class="num">${fmt(r100(C))}</td><td class="num">${L}</td><td class="num">${fmt(L*4*D)}–${fmt(L*5*D)}</td>${tv?`<td class="num">${S}</td><td class="num">${fmt(S*110*D)}</td>`:''}</tr></tfoot>`;
+ // kokkuvõte
+ const dt=x=>x.toLocaleDateString('et-EE');
+ summary=`Kampaania ${dt(a)}–${dt(b)} (${D} päeva)\n`+byCity.map(g=>{const c=g.k.reduce((s,k)=>s+k.a*D,0),l=g.k.reduce((s,k)=>s+k.l,0);return `${g.c} (${g.k.map(k=>k.n).join(', ')}): ~${fmt(r100(c))} kontakti, kinos ${fmt(l*4*D)}–${fmt(l*5*D)} näitamist`}).join('\n')+
+  `\nKOKKU: ~${fmt(r100(C))} potentsiaalset kontakti, kinos ${fmt(L*4*D)}–${fmt(L*5*D)} näitamist (${L} kinosaali)`+(tv?`\nTreiler TV-l ja digipostritel: ${fmt(S*110*D)} näitamist (${S} ekraani)`:'');
+}
+// --- kaart ---
+const LOC={Plaza:[24.757,59.437],Mustamäe:[24.696,59.410],Ülemiste:[24.793,59.422],Solaris:[24.755,59.433],Kristiine:[24.715,59.427],Lõunakeskus:[26.680,58.359],Eeden:[26.750,58.373],Tasku:[26.731,58.378],Pärnu:[24.527,58.372],Astri:[28.182,59.377],Jõhvi:[27.412,59.357],Viljandi:[25.590,58.364],Saaremaa:[22.512,58.261],Keila:[24.420,59.305]};
+const Q={Plaza:'Apollo Kino Coca-Cola Plaza Tallinn',Mustamäe:'Apollo Kino Mustamäe Tallinn',Ülemiste:'Apollo Kino Ülemiste Tallinn',Solaris:'Apollo Kino Solaris Tallinn',Kristiine:'Apollo Kino Kristiine Tallinn',Lõunakeskus:'Apollo Kino Lõunakeskus Tartu',Eeden:'Apollo Kino Eeden Tartu',Tasku:'Apollo Kino Tasku Tartu',Pärnu:'Apollo Kino Pärnu',Astri:'Apollo Kino Astri Narva',Jõhvi:'Apollo Kino Jõhvi',Viljandi:'Apollo Kino Viljandi',Saaremaa:'Apollo Kino Auriga Kuressaare',Keila:'Apollo Kino Keila'};
+const gurl=n=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(Q[n]);
+const P=([lo,la])=>[((lo-21.7)*52).toFixed(1),((59.75-la)*100).toFixed(1)];
+const poly=a=>a.map(p=>P(p).join(',')).join(' ');
+const MAIN=[[23.45,59.22],[24.0,59.40],[24.8,59.48],[25.5,59.60],[26.5,59.56],[27.5,59.45],[28.05,59.47],[28.2,59.37],[27.8,59.15],[27.45,58.85],[27.55,58.35],[27.7,58.0],[27.55,57.85],[27.3,57.55],[26.9,57.62],[26.5,57.55],[26.0,57.85],[25.6,57.92],[25.2,58.05],[24.5,57.95],[24.35,58.25],[24.1,58.3],[23.7,58.4],[23.5,58.7],[23.4,59.0]];
+const SAA=[[21.9,58.25],[22.0,58.45],[22.3,58.62],[23.0,58.6],[23.3,58.45],[22.7,58.25],[22.2,57.95]];
+const HII=[[22.4,58.9],[22.6,59.07],[23.0,58.97],[22.9,58.75],[22.5,58.7]];
+const CL={Tallinn:[24.75,59.44],Tartu:[26.72,58.37],Pärnu:[24.53,58.38],Narva:[28.18,59.38],Jõhvi:[27.41,59.36],Viljandi:[25.59,58.36],Kuressaare:[22.51,58.26],Keila:[24.42,59.30]};
+function drawMap(){
+ let s=`<polygon class="land" points="${poly(MAIN)}"/><polygon class="land" points="${poly(SAA)}"/><polygon class="land" points="${poly(HII)}"/>`;
+ cities.forEach(c=>{const[x,y]=P(CL[c]);const ks=K.filter(k=>k.c===c);const on=ks.some(k=>sel.has(k.n));
+  const r=ks.length>1?7:5;const dy=c==='Keila'?14:-10;
+  s+=`<circle class="pin${on?' on':''}" cx="${x}" cy="${y}" r="${r}"/>${ks.length>1?`<text x="${x}" y="${+y+3.5}" text-anchor="middle" style="font-size:9px;fill:#fff;font-weight:700">${ks.length}</text>`:''}<text class="ct" x="${c==='Narva'?x-8:x}" y="${+y+dy}" text-anchor="${c==='Narva'?'end':'middle'}">${c}</text>`});
+ $('map').innerHTML=s;
+ $('clist').innerHTML=K.map(k=>`<li><a href="${gurl(k.n)}" target="_blank" rel="noopener" style="${sel.has(k.n)?'font-weight:700':''}">${k.n}</a> <small>${k.c}</small></li>`).join('');
+}
+$('mapsec').addEventListener('toggle',()=>{drawMap();
+ // päris Google Mapsi kaart ainult väljaspool Claude'i (nt GitHub Pages), kus see on lubatud
+ if($('mapsec').open&&!/claude/i.test(location.hostname)&&!$('gwrap').firstChild){$('gwrap').innerHTML='<iframe class="gmap" loading="lazy" title="Apollo kinod Google Mapsis" src="https://www.google.com/maps?q=Apollo+Kino+Eesti&output=embed"></iframe>'}});
+document.addEventListener('change',()=>{if($('mapsec').open)drawMap()});
+document.addEventListener('click',e=>{if(e.target.closest('#cities')&&$('mapsec').open)drawMap()});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary);$('copied').textContent='Kopeeritud'}catch(e){$('copied').textContent='Kopeerimine ei õnnestunud'}setTimeout(()=>$('copied').textContent='',2500)};
+sync();calc();
+}
+</script>
+</body>
+</html>
