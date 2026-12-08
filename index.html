@@ -41,9 +41,11 @@ input[type=date]{width:100%;min-height:44px;font-size:16px;padding:8px 10px;bord
 .days{font-size:14px;color:var(--mut);margin-top:6px}
 .grp{margin-top:14px}
 .grp b{font-size:13px;color:var(--mut);font-weight:600}
-.cb{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
-.cb label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
-.cb input{width:18px;height:18px;accent-color:var(--acc)}
+.cb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px;margin-top:4px}
+.cb label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;white-space:nowrap}
+.cb small{color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:380px){.cb{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cb input{width:18px;height:18px;flex:none;accent-color:var(--acc)}
 .tog{display:flex;align-items:center;gap:10px;margin-top:16px;min-height:44px;cursor:pointer}
 .tog input{width:20px;height:20px;accent-color:var(--acc)}
 .screen{background:var(--scr);color:var(--scrink);border-radius:6px 6px 40px 40px/6px 6px 14px 14px;padding:clamp(22px,3vw,38px);box-shadow:0 30px 60px -30px rgba(179,18,46,.55),0 0 0 6px light-dark(#2a171c,#2a171c)}
@@ -159,7 +161,9 @@ $('presets').innerHTML=[[7,'1 nädal'],[14,'2 nädalat'],[21,'3 nädalat'],[28,'
 $('presets').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const s=parse($('d1').value||iso(today));s.setDate(s.getDate()+ +b.dataset.d-1);$('d2').value=iso(s);calc()};
 
 $('cities').innerHTML=`<button class="chip" data-c="*">Kõik</button>`+cities.map(c=>`<button class="chip" data-c="${c}">${c}</button>`).join('');
-$('cinemas').innerHTML=cities.map(c=>`<div class="grp"><b>${c}</b><div class="cb">${K.filter(k=>k.c===c).map(k=>`<label><input type="checkbox" value="${k.n}">${k.n}</label>`).join('')}</div></div>`).join('');
+const box=k=>`<label><input type="checkbox" value="${k.n}">${k.n}${k.n!==k.c&&k.n!=='Saaremaa'?` <small>${k.c}</small>`:''}</label>`;
+$('cinemas').innerHTML=['Tallinn','Tartu'].map(c=>`<div class="grp"><b>${c}</b><div class="cb">${K.filter(k=>k.c===c).map(k=>box({...k,c:k.n})).join('')}</div></div>`).join('')+
+ `<div class="grp"><b>Teised linnad</b><div class="cb">${K.filter(k=>k.c!=='Tallinn'&&k.c!=='Tartu').map(box).join('')}</div></div>`;
 $('cities').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;const list=K.filter(k=>c==='*'||k.c===c).map(k=>k.n);const all=list.every(n=>sel.has(n));list.forEach(n=>all?sel.delete(n):sel.add(n));sync();calc()};
 $('cinemas').onchange=e=>{const t=e.target;t.checked?sel.add(t.value):sel.delete(t.value);sync();calc()};
 function sync(){document.querySelectorAll('#cinemas input').forEach(i=>i.checked=sel.has(i.value));
